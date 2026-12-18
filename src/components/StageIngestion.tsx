@@ -19,10 +19,13 @@ interface Props {
 }
 
 export function StageIngestion({ deal, onIngestParsedFile, onRunStressScenario }: Props) {
-  const [selectedDoc, setSelectedDoc] = useState<DocumentManifestEntry>(deal.documents[0]);
+  const [selectedDocId, setSelectedDocId] = useState<string>(deal.documents[0]?.document_id ?? '');
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [tabularPreview, setTabularPreview] = useState<string[][] | null>(null);
   const [parsingBusy, setParsingBusy] = useState(false);
+
+  const activeDoc: DocumentManifestEntry =
+    deal.documents.find((d) => d.document_id === selectedDocId) ?? deal.documents[0];
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -31,7 +34,7 @@ export function StageIngestion({ deal, onIngestParsedFile, onRunStressScenario }
     try {
       const parsed = await parseUploadedDocument(file, deal.documents.length + 1);
       onIngestParsedFile(parsed);
-      setSelectedDoc(parsed.manifest);
+      setSelectedDocId(parsed.manifest.document_id);
       setTabularPreview(parsed.tabular_preview ?? null);
       setUploadStatus(
         `Parsed ${file.name} (${parsed.manifest.page_count} pp) • SHA-256: ${parsed.manifest.sha256_checksum.slice(
@@ -131,7 +134,7 @@ export function StageIngestion({ deal, onIngestParsedFile, onRunStressScenario }
       {tabularPreview && tabularPreview.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs">
           <div className="flex items-center gap-2 border-b border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-900">
-            <Table2 className="h-4 w-4" /> Zero-LLM Parsed Tabular Preview ({selectedDoc.file_name})
+            <Table2 className="h-4 w-4" /> Zero-LLM Parsed Tabular Preview ({activeDoc.file_name})
           </div>
           <div className="overflow-x-auto p-3">
             <table className="w-full text-left font-mono-num text-[11px]">
@@ -171,11 +174,11 @@ export function StageIngestion({ deal, onIngestParsedFile, onRunStressScenario }
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {deal.documents.map((doc) => {
-                  const active = selectedDoc?.document_id === doc.document_id;
+                  const active = activeDoc?.document_id === doc.document_id;
                   return (
                     <tr
                       key={doc.document_id}
-                      onClick={() => setSelectedDoc(doc)}
+                      onClick={() => setSelectedDocId(doc.document_id)}
                       className={`cursor-pointer transition ${
                         active ? 'bg-indigo-50/80' : 'hover:bg-slate-50'
                       }`}
@@ -244,22 +247,22 @@ export function StageIngestion({ deal, onIngestParsedFile, onRunStressScenario }
               <FileCheck2 className="h-4 w-4 text-indigo-600" /> 8-Field Ingestion Manifest
             </div>
             <span className="rounded bg-slate-100 px-2 py-0.5 font-mono-num text-[10px] text-slate-600">
-              {selectedDoc.document_id}
+              {activeDoc.document_id}
             </span>
           </div>
           <pre className="flex-1 overflow-x-auto rounded-lg bg-slate-900 p-3.5 font-mono-num text-[11px] leading-relaxed text-amber-200">
             {JSON.stringify(
               {
-                document_id: selectedDoc.document_id,
-                file_name: selectedDoc.file_name,
-                doc_type: selectedDoc.doc_type,
-                version_or_date: selectedDoc.version_or_date,
-                source_owner: selectedDoc.source_owner,
-                confidentiality: selectedDoc.confidentiality,
-                sha256_checksum: selectedDoc.sha256_checksum,
-                ingested_at_ist: selectedDoc.ingested_at_ist,
-                snapshot_retrieved_at_ist: selectedDoc.snapshot_retrieved_at_ist,
-                ocr_engine: selectedDoc.ocr_engine,
+                document_id: activeDoc.document_id,
+                file_name: activeDoc.file_name,
+                doc_type: activeDoc.doc_type,
+                version_or_date: activeDoc.version_or_date,
+                source_owner: activeDoc.source_owner,
+                confidentiality: activeDoc.confidentiality,
+                sha256_checksum: activeDoc.sha256_checksum,
+                ingested_at_ist: activeDoc.ingested_at_ist,
+                snapshot_retrieved_at_ist: activeDoc.snapshot_retrieved_at_ist,
+                ocr_engine: activeDoc.ocr_engine,
               },
               null,
               2

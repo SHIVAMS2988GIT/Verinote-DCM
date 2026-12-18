@@ -40,19 +40,24 @@ export function StageOutputs({
   const metrics = computeMasterFormulaRegistry(deal, selectedBidPrice);
   const policyRes = evaluatePolicyAndCme(deal, selectedBidPrice, proposedBidCr);
 
-  // Clone sections and optionally inject a hallucinated number to demonstrate Parity Gatekeeper
+  // Clone sections and optionally inject a hallucinated number (works in both Mainboard & SME modes)
   const activeSections = deal.ic_sections.map((sec) => {
     if (!injectHallucination || sec.section_number !== 1) return sec;
     return {
       ...sec,
-      paragraphs: sec.paragraphs.map((p) =>
-        p.origin === 'AI-DRAFTED'
-          ? {
-              ...p,
-              text: p.text.replace('78.83x', '84.95x').replace('₹4,009.75 Cr', '₹4,312.50 Cr'),
-            }
-          : p
-      ),
+      paragraphs: sec.paragraphs.map((p) => {
+        if (p.origin !== 'AI-DRAFTED') return p;
+        const replaced = p.text
+          .replace('78.83x', '84.95x')
+          .replace('₹4,009.75 Cr', '₹4,312.50 Cr');
+        return {
+          ...p,
+          text:
+            replaced === p.text
+              ? `${p.text} [Simulated LLM Hallucination: 84.95x P/E & ₹4,312.50 Cr MCap]`
+              : replaced,
+        };
+      }),
     };
   });
 

@@ -5,7 +5,7 @@ import {
   computeMasterFormulaRegistry,
   computePeriodMetrics,
 } from '../engine/decimalCore';
-import type { CalculatedMetricRecord, DealPackage } from '../types/verinote';
+import type { DealPackage } from '../types/verinote';
 
 interface Props {
   deal: DealPackage;
@@ -17,7 +17,11 @@ export function StageAnalytics({ deal, selectedBidPrice, onChangeBidPrice }: Pro
   const periodMetrics = computePeriodMetrics(deal.financials);
   const formulaRegistry = computeMasterFormulaRegistry(deal, selectedBidPrice);
   const anchor = computeAnchorAnalytics(deal);
-  const [selectedMetric, setSelectedMetric] = useState<CalculatedMetricRecord>(formulaRegistry[3]);
+  const [selectedMetricKey, setSelectedMetricKey] = useState<string>(
+    formulaRegistry[3]?.metric ?? formulaRegistry[0]?.metric ?? 'post_issue_pe_fy26'
+  );
+  const selectedMetric =
+    formulaRegistry.find((m) => m.metric === selectedMetricKey) ?? formulaRegistry[0];
 
   return (
     <div className="space-y-6">
@@ -189,11 +193,11 @@ export function StageAnalytics({ deal, selectedBidPrice, onChangeBidPrice }: Pro
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {formulaRegistry.map((m) => {
-                  const active = selectedMetric.metric === m.metric;
+                  const active = selectedMetric?.metric === m.metric;
                   return (
                     <tr
                       key={m.metric}
-                      onClick={() => setSelectedMetric(m)}
+                      onClick={() => setSelectedMetricKey(m.metric)}
                       className={`cursor-pointer transition ${
                         active ? 'bg-emerald-50/70' : 'hover:bg-slate-50'
                       }`}

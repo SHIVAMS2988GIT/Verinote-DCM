@@ -23,18 +23,33 @@ Instead of an end-to-end "chat-with-PDF" wrapper, VeriNote enforces a strict **A
 ### Prerequisites
 - **Node.js** `v20+` (verified on `v24.20.0`) & **npm** `v10+`
 
-### Install, Test, Build & Run
-```powershell
-cd C:\Users\shiva\.gemini\antigravity\scratch\verinote-dcm
+### Clone, Install, Test, Build & Run
+```bash
+git clone [https://github.com/SHIVAMS2988GIT/Verinote-DCM.git](https://github.com/SHIVAMS2988GIT/Verinote-DCM.git)
+cd Verinote-DCM
 npm install
 npm test        # Runs full Vitest verification suite (10 test cases)
 npm run build   # TypeScript strict check + Vite production bundle
-npm run dev     # Launches live prototype at http://127.0.0.1:5173/
+npm run dev     # Launches live prototype at [http://127.0.0.1:5173/](http://127.0.0.1:5173/)
 ```
 
 ---
 
-## 3. Core Architecture & 8 Interactive Modules
+## 3. Prototype vs. Bank VPC Production Mapping
+
+For zero-latency, offline-resilient live hackathon evaluation, this Phase 4 prototype executes the complete Neuro-Symbolic engine natively in the browser/TypeScript runtime while preserving 1:1 data-contract parity with the Phase 3 AU Bank VPC production blueprint:
+
+| Layer | Phase 4 Live Prototype (Current Repo) | AU Bank VPC Production Target (Phase 3 Blueprint) |
+| :--- | :--- | :--- |
+| **Parsing & OCR** | `pdfjs-dist` (native text + canvas BBox) + page-density OCR router | Docling + PyMuPDF + PaddleOCR v4 (EN + Devanagari HI) on VPC GPU |
+| **Deterministic Math** | `decimal.js` (28-digit unrounded precision, `ROUND_HALF_UP`) | Python `decimal.Decimal(28)` inside FastAPI |
+| **Policy & CME Engine** | `js-yaml` Policy-as-Code + direct Zero-LLM CME join | PyYAML + pandas Zero-LLM bank boundary service |
+| **Live Deliverables** | `exceljs` (6-tab live-formula `.xlsx`) & `docx` (10-sec `.docx`) | `openpyxl` + `python-docx` with identical formula & tag parity |
+| **Immutable Audit** | WebCrypto SHA-256 hash-chained ledger + `localStorage` state | 7-table WORM PostgreSQL + `pgvector` + AD SSO RBAC |
+
+---
+
+## 4. Core Architecture & 8 Interactive Modules
 
 | Module | File(s) | Key Capabilities |
 | :--- | :--- | :--- |
@@ -49,7 +64,7 @@ npm run dev     # Launches live prototype at http://127.0.0.1:5173/
 
 ---
 
-## 4. Reference Case Verification (Tonbo Imaging India Limited)
+## 5. Reference Case Verification (Tonbo Imaging India Limited)
 
 - **Issue Size (100% OFS):** `₹852.18 Cr` (`1.217 Cr` shares, `₹0` fresh proceeds entering company)
 - **Price Band (FV ₹2):** `₹665 – ₹700` (Lot size: `21` shares = `₹14,700`)
