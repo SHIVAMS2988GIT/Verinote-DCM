@@ -1,0 +1,183 @@
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  HeadingLevel,
+  Packer,
+  Paragraph,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType,
+} from 'docx';
+import { saveAs } from 'file-saver';
+import type { DealPackage, IcNoteSection } from '../types/verinote';
+import { computePeriodMetrics } from './decimalCore';
+import { evaluatePolicyAndCme } from './policyEngine';
+
+export async function generateGroundedIcNoteDocx(
+  deal: DealPackage,
+  sections: IcNoteSection[],
+  selectedBidPrice: string,
+  proposedBidCr: string
+): Promise<Blob> {
+  const periodMetrics = computePeriodMetrics(deal.financials);
+  const policyRes = evaluatePolicyAndCme(deal, selectedBidPrice, proposedBidCr);
+
+  const finHeaderRow = new TableRow({
+    children: ['Period', 'Revenue (₹ Cr)', 'EBITDA (Margin)', 'Adj. EBITDA %', 'PAT (Margin)', 'NWC Days / D:E'].map(
+      (h) =>
+        new TableCell({
+          shading: { fill: '2E1035' },
+          children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 18 })] })],
+        })
+    ),
+  });
+
+  const finRows = periodMetrics.map(
+    (m) =>
+      new TableRow({
+        children: [
+          m.period,
+          `₹${m.revenue_cr}`,
+          `₹${m.ebitda_cr} (${m.ebitda_margin_pct})`,
+          m.adj_ebitda_margin_pct,
+          `₹${m.pat_cr} (${m.pat_margin_pct})`,
+          `${m.wc_days}${m.wc_non_comparable_guard ? '*' : ''} / ${m.debt_equity}`,
+        ].map(
+          (val) =>
+            new TableCell({
+              children: [new Paragraph({ children: [new TextRun({ text: val, size: 18 })] })],
+            })
+        ),
+      })
+  );
+
+  const policyHeaderRow = new TableRow({
+    children: ['Rule ID', 'Clause', 'Threshold', 'Actual', 'Status'].map(
+      (h) =>
+        new TableCell({
+          shading: { fill: '1E3A8A' },
+          children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 18 })] })],
+        })
+    ),
+  });
+
+  const policyRows = policyRes.rules.map(
+    (r) =>
+      new TableRow({
+        children: [r.rule, r.policy_clause, r.threshold, r.actual_value, r.status].map(
+          (val) =>
+            new TableCell({
+              children: [new Paragraph({ children: [new TextRun({ text: val, size: 18 })] })],
+            })
+        ),
+      })
+  );
+
+  const sectionParagraphs: (Paragraph | Table)[] = [];
+  for (const sec of sections) {
+    sectionParagraphs.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 240, after: 100 },
+        children: [new TextRun({ text: sec.title, bold: true, color: '2E1035' })],
+      })
+    );
+    for (const p of sec.paragraphs) {
+      const badgeColor =
+        p.origin === 'EXTRACTED' ? '1D4ED8' : p.origin === 'CALCULATED' ? '047857' : 'B45309';
+      sectionParagraphs.push(
+        new Paragraph({
+          spacing: { after: 120 },
+          children: [
+            new TextRun({ text: `${p.badge} `, bold: true, color: badgeColor, size: 19 }),
+            new TextRun({ text: p.text, size: 20 }),
+          ],
+        })
+      );
+    }
+    if (sec.section_number === 4) {
+      sectionParagraphs.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [finHeaderRow, ...finRows],
+          borders: {
+            top: { style: BorderStyle.SINGLE, size: 1, color: 'CBD5E1' },
+            bottom: { style: BorderStyle.SINGLE, size: 1, color: 'CBD5E1' },
+            insideHorizontal: { style: BorderStyle.SINGLE, size: 1, color: 'E2E8F0' },
+          },
+        })
+      );
+    }
+    if (sec.section_number === 9) {
+      sectionParagraphs.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [policyHeaderRow, ...policyRows],
+          borders: {
+            top: { style: BorderStyle.SINGLE, size: 1, color: 'CBD5E1' },
+            bottom: { style: BorderStyle.SINGLE, size: 1, color: 'CBD5E1' },
+            insideHorizontal: { style: BorderStyle.SINGLE, size: 1, color: 'E2E8F0' },
+          },
+        })
+      );
+    }
+  }
+
+  const doc = new Document({
+    sections: [
+      {
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            children: [
+              new TextRun({
+                text: 'AU SMALL FINANCE BANK • DEBT CAPITAL MARKETS (DCM)',
+                bold: true,
+                size: 20,
+                color: 'B45309',
+              }),
+            ],
+          }),
+          new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { after: 100 },
+            children: [
+              new TextRun({
+                text: `Investment Committee (IC) Note: ${deal.company_name}`,
+                bold: true,
+                color: '2E1035',
+              }),
+            ],
+          }),
+          new Paragraph({
+            spacing: { after: 200 },
+            children: [
+              new TextRun({
+                text: `Generated by VeriNote DCM | Mode: ${deal.ipo_type} (${deal.exchange_mode}) | Bid Price Evaluated: ₹${selectedBidPrice} | Proposed Bid: ₹${proposedBidCr} Cr | Max Compliant Bid: ₹${policyRes.max_policy_compliant_bid_cr} Cr (${policyRes.binding_constraint_layer})`,
+                italics: true,
+                size: 18,
+                color: '475569',
+              }),
+            ],
+          }),
+          ...sectionParagraphs,
+        ],
+      },
+    ],
+  });
+
+  return Packer.toBlob(doc);
+}
+
+export async function downloadGroundedIcNoteDocx(
+  deal: DealPackage,
+  sections: IcNoteSection[],
+  selectedBidPrice: string,
+  proposedBidCr: string
+): Promise<void> {
+  const blob = await generateGroundedIcNoteDocx(deal, sections, selectedBidPrice, proposedBidCr);
+  saveAs(blob, `${deal.deal_id}_Grounded_IC_Note.docx`);
+}

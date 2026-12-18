@@ -1,0 +1,35 @@
+{
+  "name": "verinote-dcm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VeriNote DCM — Neuro-Symbolic, Zero-Hallucination IPO Appraisal, Policy Compliance & IC Note Automation Engine",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4173 --host 127.0.0.1",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "decimal.js": "^10.4.3",
+    "docx": "^9.0.3",
+    "exceljs": "^4.4.0",
+    "file-saver": "^2.0.5",
+    "js-yaml": "^4.1.0",
+    "lucide-react": "^0.468.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/file-saver": "^2.0.7",
+    "@types/js-yaml": "^4.0.9",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
